@@ -1,0 +1,6 @@
+{
+  "_how": "Rename this file to ice.json and fill in your TURN account (Cloudflare Calls TURN, Metered.ca, Twilio or your own coturn). Without it, some Jio/Airtel mobile-data players may fail to connect.",
+  "iceServers": [
+    { "urls": ["turn:YOUR-TURN-HOST:3478?transport=udp", "turn:YOUR-TURN-HOST:443?transport=tcp"], "username": "YOUR-USERNAME", "credential": "YOUR-PASSWORD" }
+  ]
+}

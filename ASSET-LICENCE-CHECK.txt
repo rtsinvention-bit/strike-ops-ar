@@ -1,0 +1,18 @@
+The guns in guns/pistol.glb, rifle.glb, scar.glb, shotgun.glb, sniper.glb come from the
+"weapons-pack-lowpoly-pro" pack you supplied. Before you SELL the game, confirm that pack's licence
+allows commercial use in a game, and consider renaming the guns (M9, AKM, SCAR-L, M1014, AWM are
+real product / game names).
+
+Real-world textures and sky (added 22 Dec 2026) - all CC0 (public domain, free for commercial use):
+- tex/dry_ground_rocks, concrete_block_wall, container_side, asphalt_02 : Poly Haven (polyhaven.com), CC0
+- env/sky.jpg : "Sunrise" HDRI bundled with Blender, by Greg Zaal / Poly Haven, CC0
+
+UI art (added 22 Dec 2026): ui/bg-login.jpg, ui/bg-home.jpg, ui/av1-4.jpg were generated with Magnific (Freepik) for RTS Invention. Check Magnific/Freepik terms for commercial use of free-plan generations before selling.
+
+SOUNDS (sounds/*.mp3) - all CC0 (public domain), no attribution required:
+- Gunshots (pistol, rifle, scar, shotgun, sniper, far): "The Free Firearm Sound Library"
+  by Ben Jaszczak et al., CC0 - https://opengameart.org/content/the-free-firearm-sound-library
+  (Walther PPQ 9mm, AK-47, AR-15, Benelli Nova, Tikka T3; single shots cut and compressed)
+- Reload foley: "Gun reload sounds" by SpringySpringo (CC0) https://opengameart.org/content/gun-reload-sounds
+  "Handgun Reload Sound Effect" by zer0_sol (CC0) https://opengameart.org/content/handgun-reload-sound-effect
+  "Gun Reload Sound Effects" by BMacZero / Brian MacIntosh (CC0) https://opengameart.org/content/gun-reload-sound-effects
