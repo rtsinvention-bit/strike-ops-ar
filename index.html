@@ -732,10 +732,14 @@ function addPlayer(id,name,sig,av){
   const a=Object.values(ps).filter(p=>p.team==='A').length,b=Object.values(ps).filter(p=>p.team==='B').length;
   ps[id]={id,name,sig,av:(av|0)%4,team:a<=b?'B':'A',hp:100,alive:true,k:0,d:0,hits:0,until:0,on:true,ready:false};
 }
-const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
-fetch('ice.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.iceServers))ICE.push(...j.iceServers.filter(x=>x&&x.urls))}).catch(()=>{});
+// STUN finds the direct path (same WiFi / hotspot). Two phones on different mobile networks need a TURN relay:
+// put its ICE servers in ice.json (an array, or {"iceServers":[...]}) - e.g. the array Metered / ExpressTURN shows.
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];let HAS_TURN=false;
+const ICE_READY=fetch('ice.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const a=Array.isArray(j)?j:j&&Array.isArray(j.iceServers)?j.iceServers:[];
+  const ok=a.filter(x=>x&&x.urls);ICE.push(...ok);HAS_TURN=ok.some(x=>[].concat(x.urls).some(u=>/^turns?:/.test(u)))}).catch(()=>{});
+const iceWait=()=>Promise.race([ICE_READY,new Promise(r=>setTimeout(r,2500))]);
 const peerOpts=()=>({debug:0,config:{iceServers:ICE}});
-function hostRoom(code){
+async function hostRoom(code){await iceWait();
   if(!window.Peer){toast('Network library missing');return show('home')}
   code=code||newCode();isHost=true;training=false;
   G=baseG(code);G.hostId=me.id;addPlayer(me.id,me.name,me.sig,me.av);
@@ -750,16 +754,19 @@ function hostRoom(code){
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();hostRoom()}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')$('lobInfo').textContent='No internet. Turn on mobile data to create a room.';else toast('Network: '+e.type)});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
 }
-function joinRoom(code){
+async function joinRoom(code){await iceWait();
   if(!window.Peer){toast('Network library missing');return show('home')}
   isHost=false;training=false;G=baseG(code);G.players={};show('lobby');renderLobby();$('lobInfo').textContent='Joining room '+code+'…';
   peer=new Peer(peerOpts());peer.on('call',onVoiceCall);
-  peer.on('open',()=>{
-    hostConn=peer.connect(PREFIX+code,{reliable:true});
-    hostConn.on('open',()=>{hostConn.send({t:'hello',id:me.id,name:me.name,sig:me.sig,av:me.av});NET.retry=0});
-    hostConn.on('data',clientRecv);
-    hostConn.on('close',()=>hostLost(code));
-  });
+  let joined=false,tries=0;const info=t=>{if(!joined&&G&&G.code===code)$('lobInfo').textContent=t};
+  const dial=()=>{tries++;info(tries>1?'Still connecting… trying the relay route ('+tries+')':'Connected to server · reaching the host phone…');
+    const c=peer.connect(PREFIX+code,{reliable:true});hostConn=c;
+    c.on('open',()=>{if(joined)return;joined=true;c.send({t:'hello',id:me.id,name:me.name,sig:me.sig,av:me.av});NET.retry=0;$('lobInfo').textContent='Joined room '+code+' ✓'});
+    c.on('data',clientRecv);
+    c.on('close',()=>{if(joined&&hostConn===c)hostLost(code)})};
+  peer.on('open',()=>{dial();
+    setTimeout(()=>{if(!joined&&peer&&G&&G.code===code){try{hostConn&&hostConn.close()}catch(e){}dial()}},12000);
+    setTimeout(()=>{if(!joined&&G&&G.code===code)$('lobInfo').innerHTML='Cannot reach the host phone. '+(HAS_TURN?'Check both phones have internet and the host is still on the lobby screen.':'Different mobile networks need the relay server (ice.json). For now: put both phones on the same WiFi, or turn on hotspot on one phone and join it from the other.')+' <button class="btnL" id="bRetryJoin" style="min-height:32px;padding:0 12px">Retry</button>';const b=$('bRetryJoin');if(b)b.onclick=()=>{leave();setTimeout(()=>joinRoom(code),300)}},25000)});
   peer.on('error',e=>{if(e.type==='peer-unavailable'){toast('Room '+code+' not found. Check the code.',4000);leave()}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){toast('No internet. Turn on mobile data.',4000);leave()}else toast('Network: '+e.type)});
 }
 const NET={retry:0,ping:null,noRetry:false};
@@ -1602,7 +1609,8 @@ function loop(t){
   if(L.relUntil&&now>=L.relUntil){L.relUntil=0;const need=g.mag-L.ammo[L.gun],take=Math.min(need,L.res[L.gun]);L.ammo[L.gun]+=take;L.res[L.gun]-=take;$('rel').textContent='';updAmmo()}
   minimap(now);useUpdate(now);
   if(mine&&mine.down){$('down').style.display='flex';const left=Math.max(0,(L.bleedEnd||now)-now);$('bleedBar').style.width=(left/300)+'%';$('bleedT').textContent=Math.ceil(left/1000)+'s'}else $('down').style.display='none';
-  if(L.firing&&mine&&mine.alive&&!mine.down&&!L.relUntil&&now>=(L.briefUntil||0)&&L.swT<now&&now>=L.next&&(g.auto||!L.fired)){
+  const tapQ=L.tapQ&&now-L.tapQ<260;if(L.tapQ&&!tapQ)L.tapQ=0;
+  if((L.firing||tapQ)&&mine&&mine.alive&&!mine.down&&!L.relUntil&&now>=(L.briefUntil||0)&&L.swT<now&&now>=L.next&&(g.auto||!L.fired||tapQ)){L.tapQ=0;
     L.fired=true;if(L.ammo[L.gun]>0)shoot(g,now);else{sfx.dry();reload();L.next=now+300}
   }
   if(G&&G.phase==='play'){
@@ -1814,12 +1822,12 @@ for(const [id,t] of [['bAds','AIM'],['bRel','RELOAD'],['bNade','GRENADE'],['fire
 $('bPortrait').onclick=()=>document.body.classList.add('portraitOK');
 for(const id of['fire','fireL']){
   const b=$(id);
-  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();enableSensors();L.firing=true;L.fired=false;b.classList.add('dn');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();enableSensors();L.firing=true;L.fired=false;L.tapQ=performance.now();b.classList.add('dn');try{b.setPointerCapture(e.pointerId)}catch(_){}});
   const up=()=>{L.firing=false;b.classList.remove('dn')};
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
 }
 addEventListener('keydown',e=>{if(!running)return;const k=e.key.toLowerCase();
-  if(k===' '){L.firing=true;L.fired=false}if(k==='r')reload();if(k==='g')throwNade();if(k==='e'){L.ads=!L.ads;$('bAds').classList.toggle('on',L.ads)}
+  if(k===' '&&!e.repeat){L.firing=true;L.fired=false;L.tapQ=performance.now()}if(k==='r')reload();if(k==='g')throwNade();if(k==='e'){L.ads=!L.ads;$('bAds').classList.toggle('on',L.ads)}
   if(k==='w')JOY.y=-1;if(k==='s')JOY.y=1;if(k==='a')JOY.x=-1;if(k==='d')JOY.x=1;if(k>='1'&&k<='5'&&L.owned[+k-1])selGun(+k-1);if(k==='f')useAction();if(k==='shift')L.hold=true});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='shift')L.hold=false;if(k===' ')L.firing=false;if(k==='w'||k==='s')JOY.y=0;if(k==='a'||k==='d')JOY.x=0});
 document.addEventListener('contextmenu',e=>e.preventDefault());
