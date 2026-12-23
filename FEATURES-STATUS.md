@@ -49,3 +49,10 @@ Login, dashboard, all panels, armoury 3D preview, lobby view, demo HUD, run / ju
 - Android / desktop Chrome & Edge: one tap opens the browser's install dialog. iPhone: panel shows Share → Add to Home Screen steps.
 - "🔗 Share game link" sends https://<site>/?install=1 by WhatsApp etc.; that link opens the install panel straight away (after the safety screen).
 - Installed app opens full-screen in landscape with its own icon (maskable icon for Android, 180 px icon for iPhone).
+
+## Network: works on any mobile network
+- Direct phone-to-phone (WebRTC) is tried first. If it does not open in 7 s (different mobile networks / strict NAT), the game switches automatically to a message relay over free public MQTT brokers (EMQX, HiveMQ) - no account, no TURN needed. Lobby shows "Joined room XXXXX ✓ · relay".
+- Host listens on both brokers. Recorded radio clips also go through the relay; live team voice needs a direct path or a TURN server in ice.json.
+- Room messages on public brokers are not private; room codes are random. For a sold version, use your own broker or TURN.
+- Settings → Connection: Auto (default: direct, relay if blocked) · Relay only (test different networks on one WiFi) · Direct only. Also ?net=relay in the link. Hide this in the admin / release build.
+- Settings segment buttons styling restored (was lost in the UI redesign).

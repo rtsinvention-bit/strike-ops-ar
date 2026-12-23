@@ -484,6 +484,12 @@ h1,h2{font-family:var(--f1);line-height:1.05}
 .sb td:not(:first-child),.sb th:not(:first-child){text-align:right}
 .sb tr.me td{color:var(--hot)}
 .set{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:rgba(0,0,0,.35);flex:none}
+.seg button{flex:1;min-height:40px;padding:0 10px;font:700 14px var(--f1);color:var(--dim);background:none;border:0;border-left:1px solid var(--line);white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:1 0 33%;border-bottom:1px solid var(--line)}
+.seg button.on{background:linear-gradient(180deg,#ff8a2a,#e8640c);color:#140a02}
 #safety{position:fixed;inset:0;z-index:95;background:rgba(5,7,4,.96);display:none;align-items:center;justify-content:center;padding:18px}.sIn{max-width:520px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px}.sIn ol{padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--khaki)}
 .prof{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#0f140c}.prof .ins{width:44px;height:44px;flex:none}.prof b{font:800 16px var(--f1);letter-spacing:.12em;color:#e8c66a}.prof small{display:block;font:500 12px var(--f2);color:var(--dim)}.xpb{height:5px;background:#222b1b;border-radius:3px;margin:4px 0;overflow:hidden}.xpb i{display:block;height:100%;background:#e8c66a}
 #toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font:600 15px var(--f2);max-width:90vw;text-align:center;z-index:99;display:none}
@@ -501,6 +507,7 @@ h1,h2{font-family:var(--f1);line-height:1.05}
     <div class="set" style="margin-top:12px"><span>Camera quality</span><div class="seg" id="segCam" style="width:190px"><button data-v="480">480p fast</button><button data-v="720">720p sharp</button></div></div>
     <div class="set" style="margin-top:12px"><span>Battery saver</span><div class="seg" id="segBat" style="width:190px"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="set" style="margin-top:12px"><span>Auto graphics</span><div class="seg" id="segAQ" style="width:190px"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <div class="set" style="margin-top:12px"><span>Connection</span><div class="seg" id="segNet" style="width:250px"><button data-v="auto">Auto</button><button data-v="relay">Relay only</button><button data-v="direct">Direct only</button></div></div>
     <div class="set" style="margin-top:12px"><span>Team voice chat</span><div class="seg" id="segVC" style="width:190px"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="set" style="margin-top:12px"><span>Talk mode</span><div class="seg" id="segVM" style="width:190px"><button data-v="ptt">Hold RADIO</button><button data-v="open">Open mic</button></div></div>
     <div class="set" style="margin-top:12px"><span>Microphone</span><div style="display:flex;gap:6px;width:190px"><select id="micSel" style="flex:1;min-width:0;padding:6px"><option value="">Default mic</option></select><button class="btnL" id="micTest" style="min-height:36px;padding:0 10px;font-size:13px">Test</button></div></div>
@@ -747,10 +754,12 @@ async function hostRoom(code){await iceWait();
   peer=new Peer(PREFIX+code,peerOpts());
   peer.on('open',()=>{if(G&&G.players[me.id])G.players[me.id].pid=peer.id;$('lobInfo').textContent='Room ready. Friends join with this code (mobile data or WiFi needed).';renderLobby()});
   peer.on('call',onVoiceCall);
-  peer.on('connection',c=>{
+  const onConn=c=>{
     c.on('data',m=>hostRecv(c,m));
-    c.on('close',()=>{const id=c._pid;conns.delete(id);if(id&&G.players[id]){if(G.phase==='lobby')delete G.players[id];else G.players[id].on=false;feedAll(`${G.players[id]?G.players[id].name:'A soldier'} left`);broadcast()}});
-  });
+    c.on('close',()=>{const id=c._pid;if(!id||conns.get(id)!==c)return;conns.delete(id);if(G&&G.players[id]){if(G.phase==='lobby')delete G.players[id];else G.players[id].on=false;feedAll(`${G.players[id]?G.players[id].name:'A soldier'} left`);broadcast()}});
+  };
+  peer.on('connection',onConn);
+  relayHost(code,onConn);
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();hostRoom()}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')$('lobInfo').textContent='No internet. Turn on mobile data to create a room.';else toast('Network: '+e.type)});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
 }
@@ -758,17 +767,80 @@ async function joinRoom(code){await iceWait();
   if(!window.Peer){toast('Network library missing');return show('home')}
   isHost=false;training=false;G=baseG(code);G.players={};show('lobby');renderLobby();$('lobInfo').textContent='Joining room '+code+'…';
   peer=new Peer(peerOpts());peer.on('call',onVoiceCall);
-  let joined=false,tries=0;const info=t=>{if(!joined&&G&&G.code===code)$('lobInfo').textContent=t};
-  const dial=()=>{tries++;info(tries>1?'Still connecting… trying the relay route ('+tries+')':'Connected to server · reaching the host phone…');
+  let joined=false,got=false,usingRelay=false;const info=t=>{if(!got&&G&&G.code===code)$('lobInfo').textContent=t};
+  const hello=c=>c.send({t:'hello',id:me.id,name:me.name,sig:me.sig,av:me.av});
+  const onData=c=>m=>{if(hostConn!==c)return;if(!got){got=true;NET.retry=0;$('lobInfo').textContent='Joined room '+code+' ✓'+(c.relay?' · relay':'')}clientRecv(m)};
+  const dial=()=>{info('Connected to server · reaching the host phone…');
     const c=peer.connect(PREFIX+code,{reliable:true});hostConn=c;
-    c.on('open',()=>{if(joined)return;joined=true;c.send({t:'hello',id:me.id,name:me.name,sig:me.sig,av:me.av});NET.retry=0;$('lobInfo').textContent='Joined room '+code+' ✓'});
-    c.on('data',clientRecv);
-    c.on('close',()=>{if(joined&&hostConn===c)hostLost(code)})};
-  peer.on('open',()=>{dial();
-    setTimeout(()=>{if(!joined&&peer&&G&&G.code===code){try{hostConn&&hostConn.close()}catch(e){}dial()}},12000);
-    setTimeout(()=>{if(!joined&&G&&G.code===code)$('lobInfo').innerHTML='Cannot reach the host phone. '+(HAS_TURN?'Check both phones have internet and the host is still on the lobby screen.':'Different mobile networks need the relay server (ice.json). For now: put both phones on the same WiFi, or turn on hotspot on one phone and join it from the other.')+' <button class="btnL" id="bRetryJoin" style="min-height:32px;padding:0 12px">Retry</button>';const b=$('bRetryJoin');if(b)b.onclick=()=>{leave();setTimeout(()=>joinRoom(code),300)}},25000)});
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){toast('Room '+code+' not found. Check the code.',4000);leave()}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){toast('No internet. Turn on mobile data.',4000);leave()}else toast('Network: '+e.type)});
+    c.on('open',()=>{if(joined||usingRelay)return;joined=true;hello(c)});
+    c.on('data',onData(c));
+    c.on('close',()=>{if(joined&&hostConn===c&&!usingRelay)hostLost(code)})};
+  const viaRelay=()=>{if(got||usingRelay||!G||G.code!==code)return;usingRelay=true;info('Direct link blocked by the mobile network · switching to relay…');
+    try{hostConn&&hostConn.close()}catch(e){}const c=relayJoin(code);hostConn=c;
+    c.on('open',()=>{hello(c);setTimeout(()=>{if(!got&&hostConn===c)hello(c)},2500);setTimeout(()=>{if(!got&&hostConn===c)hello(c)},6000)});
+    c.on('data',onData(c));c.on('close',()=>{if(hostConn===c&&got)hostLost(code)})};
+  const NM=netMode();if(NM==='relay')viaRelay();else if(NM==='auto')setTimeout(viaRelay,7000);
+  peer.on('open',()=>{if(NM!=='relay')dial();
+    setTimeout(()=>{if(!got&&G&&G.code===code)$('lobInfo').innerHTML='Cannot reach the host phone. '+(HAS_TURN?'Check both phones have internet and the host is still on the lobby screen.':'Different mobile networks need the relay server (ice.json). For now: put both phones on the same WiFi, or turn on hotspot on one phone and join it from the other.')+' <button class="btnL" id="bRetryJoin" style="min-height:32px;padding:0 12px">Retry</button>';const b=$('bRetryJoin');if(b)b.onclick=()=>{leave();setTimeout(()=>joinRoom(code),300)}},25000)});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(NM==='relay'||usingRelay)return;if(NM==='auto'){viaRelay();return}toast('Room '+code+' not found. Check the code.',4000);leave()}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){if(NM!=='direct')viaRelay();else{toast('No internet. Turn on mobile data.',4000);leave()}}else if(e.type!=='peer-unavailable')toast('Network: '+e.type)});
 }
+/* ---------- message relay (fallback when phones can't reach each other directly) ----------
+   Tiny MQTT 3.1.1-over-WebSocket client on free public brokers. Game messages are small JSON, so any network works
+   (Jio <-> Airtel, strict NAT, no TURN). Live voice needs a direct/TURN path; recorded radio clips go through here. */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const RTOP=code=>'strikeops-ar/v1/'+code;
+// auto: direct phone-to-phone first, relay after 7 s · relay: always relay (test different networks on one WiFi) · direct: never relay
+const netMode=()=>{const q=new URLSearchParams(location.search).get('net');return ['auto','relay','direct'].includes(q)?q:(store.get('net','auto')||'auto')};
+function mqttClient(onMsg,onUp,onDown,urls=BROKERS){const C={ws:null,up:false,subs:new Set(),q:[],bi:0,closed:false,pid:1};
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  const len=n=>{const o=[];do{let b=n%128;n=Math.floor(n/128);if(n>0)b|=128;o.push(b)}while(n>0);return o};
+  const str=t=>{const b=enc.encode(t);return[b.length>>8,b.length&255,...b]};
+  const pkt=(h,body)=>new Uint8Array([h,...len(body.length),...body]);
+  const raw=u=>{if(C.ws&&C.ws.readyState===1)C.ws.send(u)};
+  C.sub=t=>{C.subs.add(t);if(C.up){const id=C.pid++&65535||1;raw(pkt(0x82,[id>>8,id&255,...str(t),0]))}};
+  C.pub=(t,txt)=>{const tb=str(t),pb=enc.encode(txt);const body=new Uint8Array(tb.length+pb.length);body.set(tb);body.set(pb,tb.length);
+    const head=[0x30,...len(body.length)],u=new Uint8Array(head.length+body.length);u.set(head);u.set(body,head.length);if(C.up)raw(u);else if(C.q.length<200)C.q.push(u)};
+  C.close=()=>{C.closed=true;clearInterval(C.ka);try{raw(new Uint8Array([0xE0,0]));C.ws&&C.ws.close()}catch(e){}};
+  let buf=new Uint8Array(0);
+  const parse=()=>{for(;;){if(buf.length<2)return;let m=1,v=0,i=1,b;do{if(i>=buf.length)return;b=buf[i++];v+=(b&127)*m;m*=128}while(b&128);
+      if(buf.length<i+v)return;const t=buf[0]>>4,fl=buf[0]&15,body=buf.subarray(i,i+v);buf=buf.slice(i+v);
+      if(t===2){if(body[1]===0){C.up=true;for(const x of C.subs){const id=C.pid++&65535||1;raw(pkt(0x82,[id>>8,id&255,...str(x),0]))}const q=C.q;C.q=[];q.forEach(raw);onUp&&onUp()}}
+      else if(t===3){const tl=(body[0]<<8)|body[1];const topic=dec.decode(body.subarray(2,2+tl));let o=2+tl;if((fl>>1)&3)o+=2;try{onMsg(topic,dec.decode(body.subarray(o)))}catch(e){}}}};
+  const open=()=>{if(C.closed)return;const url=urls[C.bi%urls.length];let ws;try{ws=new WebSocket(url,'mqtt')}catch(e){C.bi++;return setTimeout(open,1500)}
+    C.ws=ws;ws.binaryType='arraybuffer';const to=setTimeout(()=>{if(!C.up)try{ws.close()}catch(e){}},6000);
+    ws.onopen=()=>{const cid='so'+Math.random().toString(36).slice(2,12);raw(pkt(0x10,[...str('MQTT'),4,2,0,40,...str(cid)]))};
+    ws.onmessage=e=>{const u=new Uint8Array(e.data),n=new Uint8Array(buf.length+u.length);n.set(buf);n.set(u,buf.length);buf=n;parse()};
+    ws.onclose=()=>{clearTimeout(to);const was=C.up;C.up=false;buf=new Uint8Array(0);if(was&&onDown)onDown();if(!C.closed){if(!was)C.bi++;setTimeout(open,was?800:1200)}};
+    ws.onerror=()=>{}};
+  C.ka=setInterval(()=>{if(C.up)raw(new Uint8Array([0xC0,0]))},20000);open();return C}
+// binary (radio clips) travels as base64 inside the JSON
+const b64=ab=>{const u=new Uint8Array(ab);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const rEnc=m=>JSON.stringify(m,(k,v)=>v instanceof ArrayBuffer?{__b:b64(v)}:v);
+const rDec=t=>JSON.parse(t,(k,v)=>v&&typeof v==='object'&&typeof v.__b==='string'?Uint8Array.from(atob(v.__b),c=>c.charCodeAt(0)).buffer:v);
+function relayConn(client,outTopic,myId,peerName){const H={data:[],open:[],close:[]};
+  const c={open:false,peer:peerName,relay:true,on:(e,f)=>{(H[e]=H[e]||[]).push(f);if(e==='open'&&c.open)f()},
+    send:m=>{if(!c.open)return;let t;try{t=rEnc(m)}catch(e){return}if(t.length>230000)return;client.pub(outTopic,JSON.stringify({f:myId,m:t}))},
+    close:()=>{if(!c.open)return;try{client.pub(outTopic,JSON.stringify({f:myId,bye:1}))}catch(e){}c._fire('close')},
+    _fire:(e,x)=>{if(e==='close'){if(c._dead)return;c._dead=true;c.open=false}if(e==='open')c.open=true;for(const f of H[e]||[])try{f(x)}catch(_){}}};return c}
+let RLY=null; // {client, conns(host) | conn(client)}
+function relayHost(code,onConn){relayStop();const rid='H'+me.id;const R0={code,conns:new Map(),seen:new Map(),clients:[]};
+  // the host listens on every broker, so a friend reaches it on whichever one their network allows
+  for(const url of BROKERS){const cl=mqttClient((topic,txt)=>{let o;try{o=JSON.parse(txt)}catch(e){return}if(!o||!o.f)return;let c=R0.conns.get(o.f);
+      if(o.bye){if(c){R0.conns.delete(o.f);c._fire('close')}return}
+      if(!c){c=relayConn(cl,RTOP(code)+'/c/'+o.f,rid,'relay:'+o.f);R0.conns.set(o.f,c);onConn(c);c._fire('open')}
+      R0.seen.set(o.f,performance.now());let m;try{m=rDec(o.m)}catch(e){return}c._fire('data',m)},null,null,[url]);
+    cl.sub(RTOP(code)+'/h');R0.clients.push(cl)}
+  R0.client={close:()=>R0.clients.forEach(c=>c.close())};
+  R0.iv=setInterval(()=>{const now=performance.now();for(const [f,t] of R0.seen)if(now-t>20000){R0.seen.delete(f);const c=R0.conns.get(f);R0.conns.delete(f);c&&c._fire('close')}},4000);
+  RLY=R0;return R0}
+function relayJoin(code){relayStop();const rid='C'+me.id+Math.random().toString(36).slice(2,6);const R0={code};
+  const c=relayConn(null,RTOP(code)+'/h',rid,'relay:host');
+  R0.client=mqttClient((topic,txt)=>{let o;try{o=JSON.parse(txt)}catch(e){return}if(!o)return;if(o.bye){c._fire('close');return}let m;try{m=rDec(o.m)}catch(e){return}c._fire('data',m)},
+    ()=>{if(!c.open)c._fire('open')});
+  c.send=(orig=>m=>{if(!c.open)return;let t;try{t=rEnc(m)}catch(e){return}if(t.length>230000)return;R0.client.pub(RTOP(code)+'/h',JSON.stringify({f:rid,m:t}))})();
+  c.close=()=>{try{R0.client.pub(RTOP(code)+'/h',JSON.stringify({f:rid,bye:1}))}catch(e){}c._fire('close')};
+  R0.client.sub(RTOP(code)+'/c/'+rid);R0.conn=c;RLY=R0;return c}
+function relayStop(){if(!RLY)return;try{RLY.conn&&RLY.conn.close()}catch(e){}if(RLY.conns)for(const c of RLY.conns.values())try{c.close()}catch(e){}clearInterval(RLY.iv);const cl=RLY.client;RLY=null;setTimeout(()=>{try{cl.close()}catch(e){}},300)}
 const NET={retry:0,ping:null,noRetry:false};
 function linkOK(p,v,hd,gun){const now=performance.now(),s=p.pos,t=v.pos;
   if(!s||!t||now-(p.posT||0)>9000||now-(v.posT||0)>9000)return'gps';if(hd==null||!Number.isFinite(+hd))return'compass';
@@ -941,7 +1013,7 @@ function modeTick(now){if(!G.obj)return false;let ch=false;const ps=Object.value
   else if(G.mode==='vip'){const v=ps.find(p=>p.vip);if(v&&!v.alive)endMatch('BLUE wins · VIP eliminated','B')}
   return ch}
 function leave(){
-  NET.retry=0;stopGame();try{hostConn&&hostConn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}
+  NET.retry=0;stopGame();relayStop();try{hostConn&&hostConn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}
   peer=null;hostConn=null;conns.clear();G=null;shown=null;demo=false;$('camErr').style.display='none';isHost=false;training=false;prev={};show('home');
 }
 function hostTick(){ // host clock: respawns, objectives, end of match, keep-alive sync
@@ -2096,6 +2168,7 @@ seg('segVol',String(set.vol),v=>{set.vol=+v;store.set('vol',set.vol);if(MIX&&MIX
 seg('segCam',String(set.camr),v=>{set.camr=+v;store.set('camr',set.camr);toast('Applies from the next match',1800)});
 seg('segBat',String(set.bat),v=>{set.bat=+v;store.set('bat',set.bat);if(set.bat){set.q=.5;store.set('q',.5);try{sizeGL()}catch(e){}}toast(set.bat?'Battery saver: 30 fps, low graphics, slower AI scan':'Battery saver off',2200)});
 seg('segAQ',String(set.autoQ),v=>{set.autoQ=+v;store.set('autoQ',set.autoQ)});
+seg('segNet',netMode(),v=>{store.set('net',v);toast({auto:'Connection: direct first, relay if blocked',relay:'Connection: relay only (test mode)',direct:'Connection: direct only'}[v],1800)});
 // adaptive graphics: drop quality one step if the phone cannot hold ~24 fps
 const AQ={t:0,n:0,sum:0,warned:0,bad:0,start:0};
 function adaptQ(now,dt){if(!set.autoQ||EDIT)return;if(!AQ.start||now-AQ.start>6e5&&!running)AQ.start=now;if(now-AQ.start<10000){AQ.t=now;AQ.n=0;AQ.sum=0;return}AQ.n++;AQ.sum+=dt;if(now-AQ.t<5000)return;const fps=AQ.n/Math.max(.001,AQ.sum);AQ.t=now;AQ.n=0;AQ.sum=0;
