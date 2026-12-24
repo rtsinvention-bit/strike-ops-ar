@@ -1188,7 +1188,9 @@ function aiBox(){ // military-style target brackets around the detected soldier
   el.className=w?(w.friend?'fr':'en'):'nx';$('aiLbl').textContent=(w?(w.friend?'TEAM · ':'ENEMY · ')+w.p.name.toUpperCase():(phoneMode()&&LINKDBG.pose==='down'?'NOT IN GAME · NO PHONE':'NOT IN GAME'))+' · '+Math.round(dist)+' m';return{B,w}}
 
 /* ---------- player combat state ---------- */
-const L={owned:[true,false,false,false,false],res:[30,0,0,0,0],gift:0,useT:0,zl:8,hold:false,breath:4,pal:0,gun:0,ammo:GUNS.map(g=>g.mag),relUntil:0,relStart:0,next:0,firing:false,fired:false,vision:0,bat:100,ads:false,adsT:0,lock:null,lastScan:0,shots:0,landed:0,nades:2,nadeT:0,swT:0};
+// TEST BUILD: every gun and skin unlocked with plenty of ammo. Set to false for the release rules (pistol only, loot / shop for the rest).
+const TEST_UNLOCK=true;
+const L={owned:TEST_UNLOCK?[true,true,true,true,true]:[true,false,false,false,false],res:TEST_UNLOCK?[90,180,180,48,30]:[30,0,0,0,0],gift:0,useT:0,zl:8,hold:false,breath:4,pal:0,gun:0,ammo:GUNS.map(g=>g.mag),relUntil:0,relStart:0,next:0,firing:false,fired:false,vision:0,bat:100,ads:false,adsT:0,lock:null,lastScan:0,shots:0,landed:0,nades:2,nadeT:0,swT:0};
 let wake=null,lastT=0,demo=false;
 const hasT=()=>typeof THREE!=='undefined';
 
@@ -1799,7 +1801,7 @@ function fxUpdate(dt){
   // reload ring
   if(L.relUntil){const g=GUNS[L.gun],p=Math.min(1,(performance.now()-L.relStart)/g.rel);$('relRing').style.strokeDashoffset=(1-p)*157;$('rel').textContent='RELOADING '+Math.round(p*100)+'%'}else $('relRing').style.strokeDashoffset=157;
 }
-function resetKit(){L.owned=[true,false,false,false,false];L.ammo=GUNS.map((g,i)=>i===0?g.mag:0);L.res=[30,0,0,0,0];L.relUntil=0;if(VM.list&&!L.owned[L.gun])selGun(0);else updAmmo();buildGunsKeep()}
+function resetKit(){if(TEST_UNLOCK){L.owned=GUNS.map(()=>true);L.ammo=GUNS.map(g=>g.mag);L.res=GUNS.map(g=>g.mag*6)}else{L.owned=[true,false,false,false,false];L.ammo=GUNS.map((g,i)=>i===0?g.mag:0);L.res=[30,0,0,0,0]}L.relUntil=0;if(VM.list&&!L.owned[L.gun])selGun(0);else updAmmo();buildGunsKeep()}
 function buildGunsKeep(){if(!$('guns').children.length)return;const cur=L.gun;buildGuns();document.querySelectorAll('.gun').forEach((b,j)=>{b.classList.toggle('on',j===cur);b.classList.toggle('locked',!L.owned[j])})}
 function giveAmmo(n){let got=0;GUNS.forEach((g,i)=>{if(L.owned[i]){L.res[i]+=g.mag*n;got++}});updAmmo();toast(`+ AMMO for ${got} gun${got>1?'s':''}`,1800);magSnd(1);setTimeout(()=>magSnd(1),120)}
 function giveGun(i){if(i<0)return;const first=!L.owned[i];L.owned[i]=true;if(first)L.ammo[i]=GUNS[i].mag;L.res[i]+=GUNS[i].mag*2;buildGunsKeep();selGun(i);toast(`Picked up ${GUNS[i].name}`,2200);magSnd(2)}
@@ -2294,7 +2296,7 @@ function pProfile(el){const i=rankOf(PROF.xp),nx=RANKS[i+1],pct=nx?Math.round((P
   <div class="muted" style="font-size:12px">Your profile is saved on this phone. Cloud save across phones needs an online account server (planned).</div>`;
   el.querySelector('.avs').onclick=e=>{const a=e.target.dataset.a;if(a==null)return;me.av=+a;store.set('av',me.av);renderHome();pProfile(el)};
   $('pSave').onclick=()=>{const n=$('pName').value.trim().slice(0,14);if(!n)return toast('Enter a call sign');me.name=n;store.set('name',n);$('nm').value=n;renderHome();toast('Saved')}}
-function pArmoury(el){const RK=rankOf(PROF.xp);let gi=0;
+function pArmoury(el){const RK=TEST_UNLOCK?99:rankOf(PROF.xp);let gi=0;
   const draw=()=>{const g=GUNS[gi],cls={pistol:'Sidearm',rifle:'Assault rifle',scar:'Battle rifle',shotgun:'Shotgun',sniper:'Sniper rifle'}[g.id],cur=SKIN[g.id]||'std';
     el.innerHTML=`<div class="armL"><div class="wlist">${GUNS.map((w,i)=>`<button data-i="${i}" class="${i===gi?'on':''}">${w.name}<small>${{pistol:'PISTOL',rifle:'AR',scar:'AR',shotgun:'SHOTGUN',sniper:'SNIPER'}[w.id]}</small></button>`).join('')}</div>
     <div style="display:flex;flex-direction:column;gap:10px;min-width:0"><canvas id="wPrev" width="640" height="300"></canvas>

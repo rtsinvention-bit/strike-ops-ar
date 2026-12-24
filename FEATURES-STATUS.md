@@ -75,3 +75,6 @@ Login, dashboard, all panels, armoury 3D preview, lobby view, demo HUD, run / ju
 - LINK debug shows target pose and "facing me ✓" per player.
 
 - Flashlight button (top bar): phone torch for dark rooms, like Light Wars. Android Chrome only; other phones get a message to use NV.
+
+## TEST BUILD
+- TEST_UNLOCK=true (index.html): every gun owned from the start with 6 spare magazines, every weapon skin unlocked. Set it to false for the release rules.
