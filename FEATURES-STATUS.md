@@ -78,3 +78,4 @@ Login, dashboard, all panels, armoury 3D preview, lobby view, demo HUD, run / ju
 
 ## TEST BUILD
 - TEST_UNLOCK=true (index.html): every gun owned from the start with 6 spare magazines, every weapon skin unlocked. Set it to false for the release rules.
+- Matches start without GPS (Location off, indoors or slow fix). Phone link then uses phone-in-hands + facing; the host keeps trying for GPS in the background and everyone starts using it once found. Only "Play zone" still needs GPS before the start.

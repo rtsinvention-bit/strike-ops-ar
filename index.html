@@ -970,7 +970,7 @@ function applyState(ng,rem){
 /* ---------- LOBBY ---------- */
 const lbSel=(id,fn)=>{$(id).onchange=e=>{if(isHost&&G&&G.phase==='lobby'){fn(e.target.value);broadcast()}}};
 lbSel('selMode',v=>G.mode=v);lbSel('selTime',v=>G.mins=+v);lbSel('selZone',v=>G.zone={r:+v});lbSel('selMax',v=>G.maxP=+v);
-setInterval(()=>{const e=$('detHint');if(!e||!G)return;e.textContent='📍 Every player: turn ON Location (GPS). Only phones in this room can be hit · nobody else.'},1000);lbSel('selVoice',v=>G.voice=+v);
+setInterval(()=>{const e=$('detHint');if(!e||!G)return;e.textContent='📍 Turn ON Location for the best tracking (not required). Only phones in this room can be hit · hold the phone up like a gun.'},1000);lbSel('selVoice',v=>G.voice=+v);
 const TEAMN={A:'RED',B:'BLUE'};
 function renderLobby(){
   if(!G)return;$('lobCode').textContent=G.code;const M=MODES[G.mode]||MODES.ffa;
@@ -979,7 +979,7 @@ function renderLobby(){
   $('modeDesc').textContent=M.d+(M.gps?' Needs the GPS play zone.':'');
   const ps=Object.values(G.players),row=p=>`<div class="pl"><img src="${UIIMG('av'+((p.av|0)%4+1)+'.jpg')}" alt=""><b>${p.id===G.hostId?'<span class="crown">♛</span> ':''}${esc(p.name)}${p.id===me.id?' (you)':''}</b><span class="rd${p.ready||p.id===G.hostId?' y':''}">${p.ready||p.id===G.hostId?'✓ READY':'…'}</span></div>`;
   const cap=Math.max(1,Math.floor((G.maxP||8)/2));
-  {const e=$('detHint');if(e)e.textContent='📍 Every player: turn ON Location (GPS). Only phones in this room can be hit · nobody else.'}
+  {const e=$('detHint');if(e)e.textContent='📍 Turn ON Location for the best tracking (not required). Only phones in this room can be hit · hold the phone up like a gun.'}
   $('plist').innerHTML=teamMode()?['B','A'].map(t=>{const l=ps.filter(p=>p.team===t);return`<div class="tcol t${t}"><h3>${TEAMN[t]} TEAM (${l.length}/${cap})</h3>${l.map(row).join('')||'<div class="muted" style="padding:6px">Empty</div>'}</div>`}).join('')
     :`<div class="tcol tF"><h3>SOLDIERS (${ps.length}/${G.maxP||8})</h3>${ps.map(row).join('')}</div>`;
   $('bTeam').style.display=teamMode()?'':'none';
@@ -1005,9 +1005,13 @@ $('bStart').onclick=()=>{
   const go=()=>{for(const p of Object.values(G.players))resetEco(p);for(const c of G.loot||[])c.by=null;G.drop=null;G.dropAt=performance.now()+45000;setupMode();
     G.phase='play';endLocal=performance.now()+G.mins*60000;goLandscape();broadcast()};
   const PH=true;G.det='phone';G.link=1;
-  const zr=(G.zone&&G.zone.r)||0;if(zr>0||G.link){if(!navigator.geolocation){if(zr>0||PH)return toast('GPS not available on this phone',3500);G.link=0;return go()}toast(zr>0?'Getting GPS fix for the zone…':'Linking phones by GPS…',3000);
-    navigator.geolocation.getCurrentPosition(pos=>{G.zone={r:zr,lat:pos.coords.latitude,lon:pos.coords.longitude};go()},e=>{if(zr>0||PH)return toast(PH?'Turn on Location · phone link needs GPS on every phone':'Turn on Location to use the play zone',4500);G.link=0;toast('Location off · player link disabled for this match',3500);go()},{enableHighAccuracy:true,timeout:15000})}
-  else go();
+  const zr=(G.zone&&G.zone.r)||0;
+  // only the play-zone circle really needs GPS before the start. Phone link works without it (phone-in-hands + facing) and picks GPS up later.
+  const fix=(hi,ms)=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('none'));navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:hi,timeout:ms,maximumAge:hi?5000:120000})});
+  const startWith=pos=>{G.zone={r:zr,lat:pos?pos.coords.latitude:null,lon:pos?pos.coords.longitude:null};go();if(!pos)gpsLater()};
+  toast(zr>0?'Getting GPS fix for the zone…':'Starting · linking phones…',2500);
+  fix(false,4000).catch(()=>fix(true,8000)).then(startWith,e=>{if(zr>0)return toast('Turn on Location to use the play zone (or set Play zone: Off)',4500);
+    toast('No GPS yet · hits use phone-in-hands + facing. GPS joins when it is ready',4000);startWith(null)});
 };
 function resetEco(p){p.hs=0;p.dmg=0;p.vip=false;p.out=false;p.hp=100;p.alive=true;p.k=0;p.d=0;p.hits=0;p.until=0;p.by='';p.down=false;p.gift=0;p.looted=true;p.coins=100;p.buys={};p.armor=0;p.armorHp=0;p.dropGot=0;p.pos=null}
 $('bLeave').onclick=()=>leave();
@@ -1988,7 +1992,10 @@ const gpsOn=()=>!demo&&!training&&G&&G.zone&&G.zone.lat!=null&&(G.zone.r>0||!!G.
 function toLocal(lat,lon){const z0=G.zone,k=Math.cos(z0.lat*Math.PI/180);return[(lon-z0.lon)*111320*k,-(lat-z0.lat)*110540]}
 function startGPS(){stopGPS();if(!gpsOn()||!navigator.geolocation)return;
   GPS.watch=navigator.geolocation.watchPosition(p=>{const[x,z]=toLocal(p.coords.latitude,p.coords.longitude);GPS.x=x;GPS.z=z;GPS.acc=p.coords.accuracy;GPS.ok=true},
-    e=>toast(zoneOn()?'Location is off · the zone needs GPS':'Location is off · your hits will not count with player link',3500),{enableHighAccuracy:true,maximumAge:1500,timeout:20000});if(zoneOn())loadTiles()}
+    e=>{if(zoneOn())toast('Location is off · the zone needs GPS',3500)},{enableHighAccuracy:true,maximumAge:1500,timeout:20000});if(zoneOn())loadTiles()}
+// host: keep trying for a GPS origin after a no-GPS start; when found, everyone's phone starts using GPS too
+function gpsLater(){clearInterval(GPS.later);GPS.later=setInterval(()=>{if(!G||G.phase!=='play'||!isHost){clearInterval(GPS.later);return}if(G.zone&&G.zone.lat!=null){clearInterval(GPS.later);return}
+  navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{if(!G||G.zone.lat!=null)return;G.zone.lat=p.coords.latitude;G.zone.lon=p.coords.longitude;broadcast();startGPS();toast('GPS linked ✓',1500)},()=>{},{enableHighAccuracy:false,timeout:6000,maximumAge:120000})},8000)}
 function stopGPS(){if(GPS.watch!=null)try{navigator.geolocation.clearWatch(GPS.watch)}catch(e){}GPS.watch=null;GPS.ok=false}
 function camHeading(a,b,g){const d=Math.PI/180,sA=Math.sin(a*d),cA=Math.cos(a*d),sB=Math.sin(b*d),cB=Math.cos(b*d),sG=Math.sin(g*d),cG=Math.cos(g*d);
   const vx=-(cG*sA*sB+cA*sG),vy=-(sA*sG-cA*cG*sB);if(Math.hypot(vx,vy)<.25)return null;return(Math.atan2(vx,vy)/d+360)%360}
@@ -2024,6 +2031,7 @@ function minimap(now){
   const d=Math.hypot(me0.x,me0.z),out=(demo||zoneOn())&&me0.ok&&d>R0&&mine&&mine.alive;$('zoneWarn').style.display=out?'block':'none';
   if(out){$('zoneWarn').textContent=`OUTSIDE THE ZONE · ${Math.round(d-R0)} m · go back`;if(now-(L.zoneHit||0)>1000){L.zoneHit=now;send({t:'zone'})}}
   // send my position (GPS games) every 2 s
+  if(G&&G.phase==='play'&&!demo&&!training&&gpsOn()&&GPS.watch==null&&now-(GPS.wT||0)>5000){GPS.wT=now;startGPS()}
   if(G&&G.phase==='play'&&!demo&&!training&&GPS.head!=null&&now-(GPS.hsT||0)>330&&(GPS.hsV==null||angD(GPS.head,GPS.hsV)>6||now-GPS.hsT>2000)){GPS.hsT=now;GPS.hsV=GPS.head;send({t:'hd',h:Math.round(GPS.head)})}
   if(gpsOn()&&me0.ok&&now-GPS.last>((MODES[G.mode]||{}).gps||G.link?1000:2000)){GPS.last=now;send({t:'pos',x:Math.round(me0.x*10)/10,z:Math.round(me0.z*10)/10,acc:Math.round(me0.acc)})}
   // airdrop compass marker
