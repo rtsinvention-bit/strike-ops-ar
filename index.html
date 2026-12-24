@@ -144,7 +144,13 @@ h1,h2{font-family:var(--f1);line-height:1.05}
 <div class="ovl" id="joinM"><div class="pIn" style="width:min(420px,94vw)"><div class="pHead"><b>JOIN <i>ROOM</i></b><button class="icoBtn" id="joinX" aria-label="Close">✕</button></div>
   <div class="pBody"><div class="lbl">Room code from the host</div><input id="code" maxlength="5" placeholder="ABCDE" autocomplete="off" style="text-transform:uppercase;font:700 28px var(--f1);letter-spacing:.3em;text-align:center">
   <button class="btnO sm" id="bJoin">JOIN BATTLE</button><div class="muted" style="text-align:center">or</div><button class="btnL" id="bCreate2">Create a new room instead</button>
-  <small class="muted">Both phones need mobile data or WiFi. Your shirt colour is scanned before you join.</small></div></div></div>
+  <small class="muted">Online: any mobile data or WiFi. No internet? Use a hotspot room below.</small>
+  <div class="offBox"><b>📶 NO INTERNET · HOTSPOT ROOM</b><div class="muted">Host turns on the phone hotspot, friends connect to it. Pair each phone once by scanning QR codes.</div>
+  <div style="display:flex;gap:8px"><button class="btnL" id="bOffHost" style="flex:1">Host hotspot room</button><button class="btnL" id="bOffJoin" style="flex:1">Join hotspot room</button></div></div></div></div></div>
+<div class="ovl" id="qrM"><div class="pIn" style="width:min(460px,94vw)"><div class="pHead"><b id="qrT">PAIR</b><button class="icoBtn" id="qrX" aria-label="Close">✕</button></div>
+  <div class="pBody" style="align-items:center;text-align:center"><div id="qrMsg" class="muted"></div><div id="qrBox"></div>
+  <video id="qrV" playsinline muted style="display:none;width:100%;max-height:52vh;border-radius:10px;background:#000;object-fit:cover"></video>
+  <div style="display:flex;gap:8px;width:100%"><button class="btnO sm" id="qrGo" style="flex:1;display:none"></button></div></div></div></div>
 <div class="ovl" id="pnl"><div class="pIn"><div class="pHead"><b id="pT"></b><button class="icoBtn" id="pX" aria-label="Close">✕</button></div><div class="pBody" id="pB"></div></div></div>
 
 <!-- SCAN -->
@@ -282,6 +288,14 @@ h1,h2{font-family:var(--f1);line-height:1.05}
 #bRel{right:calc(max(26px,env(safe-area-inset-right)) + 96px);bottom:calc(max(34px,env(safe-area-inset-bottom)) + 96px)}
 #bRadio{left:calc(max(30px,env(safe-area-inset-left)) + 86px);top:calc(44% + 9px)}#bRadio.tx{border-color:#ff5a3c;background:rgba(160,30,10,.55)}
 #qc{position:absolute;left:calc(max(30px,env(safe-area-inset-left)) + 150px);top:30%;display:none;flex-direction:column;gap:6px;z-index:5}#qc button{background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.3);border-radius:8px;color:#fff;font:600 13px var(--f2);padding:8px 14px;text-align:left}
+#linkDbg{position:absolute;left:calc(max(14px,env(safe-area-inset-left)) + 6px);top:60px;display:none;z-index:30;background:rgba(5,8,6,.88);border:1px solid #3a4a30;border-radius:10px;padding:8px 10px;font:600 12px var(--f2);color:#cfe8d0;max-width:330px;line-height:1.45;pointer-events:none}
+#linkDbg b{color:#ffd27a}
+.offBox{margin-top:10px;border:1px dashed #5d6b33;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}.offBox b{font:800 13px var(--f1);color:var(--ol2)}
+#joinM .pBody,#qrM .pBody{max-height:calc(100vh - 90px);overflow-y:auto}
+#qrM .pIn{max-height:96vh}
+@media (orientation:landscape) and (max-height:520px){#qrM .pBody{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;text-align:left}#qrM #qrBox{grid-row:1 / span 3}#qrM .pIn{width:min(720px,96vw)!important}}
+#qrBox canvas{width:min(78vw,46vh,330px);height:auto;image-rendering:pixelated;background:#fff;padding:10px;border-radius:8px}
+#bTorch.on{background:#ffd27a;color:#1a1200;border-color:#ffd27a}
 #vTalk{position:absolute;left:calc(max(14px,env(safe-area-inset-left)) + 78px);bottom:calc(max(30px,env(safe-area-inset-bottom)) + 150px);display:none;background:rgba(10,30,10,.7);border:1px solid #7dffb0;border-radius:12px;padding:3px 12px;font:700 12px var(--f2);color:#b8ffd0;white-space:nowrap}
 #radTag{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 104px);transform:translateX(-50%);display:none;background:rgba(10,30,10,.7);border:1px solid #7dffb0;border-radius:12px;padding:3px 12px;font:700 12px var(--f2);color:#b8ffd0;white-space:nowrap}
 #bNV{right:max(14px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 140px)}
@@ -428,12 +442,12 @@ h1,h2{font-family:var(--f1);line-height:1.05}
     <svg class="ret" viewBox="-60 -60 120 120"><path d="M-55 0h40M15 0h40M0 -55v40M0 15v40" stroke="#fff" stroke-width=".8"/><path d="M-3 0h6M0 -3v6" stroke="#fff" stroke-width=".7"/>
     <path d="M-30-30h8M-30-30v8M30-30h-8M30-30v8M-30 30h8M-30 30v-8M30 30h-8M30 30v-8" stroke="#fff" stroke-width=".8" fill="none"/></svg></div>
   <div class="hud">
-    <div class="tlx"><button class="sq" id="pause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.2" height="14" rx="1"/><rect x="13.8" y="5" width="3.2" height="14" rx="1"/></svg></button><div class="chip" id="ping"><i></i><span>--</span></div><div class="chip" id="linkChip" style="display:none"></div></div>
+    <div class="tlx"><button class="sq" id="pause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.2" height="14" rx="1"/><rect x="13.8" y="5" width="3.2" height="14" rx="1"/></svg></button><div class="chip" id="ping"><i></i><span>--</span></div><div class="chip" id="linkChip" style="display:none;pointer-events:auto;cursor:pointer"></div><div id="linkDbg"></div></div>
     <div class="tl"><div id="score"></div><div class="chip" id="tmr">0:00</div></div>
     <div id="mmWrap"><canvas id="mm" width="220" height="220"></canvas><small id="mmAcc"></small><em>N</em><b class="attr">© OpenStreetMap</b></div>
     <div id="dropTag"><svg id="dropArrow" viewBox="0 0 20 20" width="18" height="18"><path d="M10 2l6 14-6-4-6 4z" fill="#ffb020"/></svg><span id="dropTxt"></span></div>
     <div id="zoneWarn"></div><div id="objTag"></div>
-    <div class="tr"><button class="sq" id="bShop" aria-label="Shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h3l2.4 10.5h10L21 7H7.2"/><circle cx="10" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg></button><button class="sq" id="bRecenter" aria-label="Recenter view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button></div>
+    <div class="tr"><button class="sq" id="bTorch" aria-label="Flashlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3h8v4l-2 3v10h-4V10L8 7z"/><path d="M12 13v2"/></svg></button><button class="sq" id="bShop" aria-label="Shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h3l2.4 10.5h10L21 7H7.2"/><circle cx="10" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg></button><button class="sq" id="bRecenter" aria-label="Recenter view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button></div>
     <div class="modeTag" id="modeTag"></div>
     <div id="feed"></div>
     <div id="xh"></div>
@@ -548,6 +562,7 @@ h1,h2{font-family:var(--f1);line-height:1.05}
 
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
+<script src="vendor/qrcode.min.js"></script>
 <script src="peerjs.min.js"></script>
 <script>
 {
@@ -671,7 +686,7 @@ const buzz=p=>{try{set.vib&&navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 /* ---------- camera ---------- */
 let stream=null;
 async function cam(video,facing){
-  stopCam();
+  stopCam();TORCH=false;if($('bTorch'))$('bTorch').classList.remove('on');
   const hi=set.camr>=720,tries=[{video:{facingMode:{ideal:facing},width:{ideal:hi?1280:640},height:{ideal:hi?720:480},frameRate:{ideal:30,max:30}},audio:false},{video:{facingMode:facing},audio:false},{video:true,audio:false}];
   let err;for(const c of tries){try{stream=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e}}
   if(!stream)throw err||new Error('no camera');
@@ -746,10 +761,13 @@ const ICE_READY=fetch('ice.json',{cache:'no-store'}).then(r=>r.ok?r.json():null)
   const ok=a.filter(x=>x&&x.urls);ICE.push(...ok);HAS_TURN=ok.some(x=>[].concat(x.urls).some(u=>/^turns?:/.test(u)))}).catch(()=>{});
 const iceWait=()=>Promise.race([ICE_READY,new Promise(r=>setTimeout(r,2500))]);
 const peerOpts=()=>({debug:0,config:{iceServers:ICE}});
-async function hostRoom(code){await iceWait();
-  if(!window.Peer){toast('Network library missing');return show('home')}
+async function hostRoom(code,opt={}){if(!opt.offline)await iceWait();
+  if(!opt.offline&&!window.Peer){toast('Network library missing');return show('home')}
   code=code||newCode();isHost=true;training=false;
   G=baseG(code);G.hostId=me.id;addPlayer(me.id,me.name,me.sig,me.av);
+  if(opt.offline){G.offline=true;show('lobby');renderLobby();$('lobInfo').innerHTML='Hotspot room · friends connect to your hotspot, then <button class="btnL" id="bOffAdd" style="min-height:32px;padding:0 12px">➕ Add player (scan QR)</button>';
+    OFF.onConn=c=>{c.on('data',m=>hostRecv(c,m));c.on('close',()=>{const id=c._pid;if(!id||conns.get(id)!==c)return;conns.delete(id);if(G&&G.players[id]){if(G.phase==='lobby')delete G.players[id];else G.players[id].on=false;feedAll(`${G.players[id]?G.players[id].name:'A soldier'} left`);broadcast()}})};
+    $('bOffAdd').onclick=offHostAdd;return}
   show('lobby');renderLobby();$('lobInfo').textContent='Connecting to network…';
   peer=new Peer(PREFIX+code,peerOpts());
   peer.on('open',()=>{if(G&&G.players[me.id])G.players[me.id].pid=peer.id;$('lobInfo').textContent='Room ready. Friends join with this code (mobile data or WiFi needed).';renderLobby()});
@@ -843,11 +861,12 @@ function relayJoin(code){relayStop();const rid='C'+me.id+Math.random().toString(
 function relayStop(){if(!RLY)return;try{RLY.conn&&RLY.conn.close()}catch(e){}if(RLY.conns)for(const c of RLY.conns.values())try{c.close()}catch(e){}clearInterval(RLY.iv);const cl=RLY.client;RLY=null;setTimeout(()=>{try{cl.close()}catch(e){}},300)}
 const NET={retry:0,ping:null,noRetry:false};
 function linkOK(p,v,hd,gun){const now=performance.now(),s=p.pos,t=v.pos;
-  if(!s||!t||now-(p.posT||0)>9000||now-(v.posT||0)>9000)return'gps';if(hd==null||!Number.isFinite(+hd))return'compass';
-  const dx=t[0]-s[0],dz=t[1]-s[1],dist=Math.hypot(dx,dz),acc=(s[2]||8)+(t[2]||8);if(dist<=Math.max(5,acc*.6))return true;
-  if(dist>(gun.range||60)*1.8+acc)return'far';const brg=(Math.atan2(dx,-dz)*180/Math.PI+360)%360,diff=Math.abs(((brg-hd)%360+540)%360-180),tol=Math.min(75,28+Math.atan2(acc,dist)*57.3);
-  return diff<=tol?true:'dir'}
-function hostLost(code){if(!G)return;if(!NET.noRetry&&G.phase!=='lobby'&&NET.retry<4&&peer&&!peer.destroyed){NET.retry++;setPing(null);toast('Connection lost · reconnecting ('+NET.retry+'/4)…',3000);
+  if(!s||!t||now-(p.posT||0)>9000||now-(v.posT||0)>9000)return true;if(hd==null||!Number.isFinite(+hd))return true;
+  const good=(s[2]||99)<=12&&(t[2]||99)<=12;if(!good)return true;
+  const dx=t[0]-s[0],dz=t[1]-s[1],dist=Math.hypot(dx,dz),acc=s[2]+t[2];if(dist<=Math.max(10,acc*.8))return true;
+  if(dist>(gun.range||60)*1.8+acc)return'far';const brg=(Math.atan2(dx,-dz)*180/Math.PI+360)%360,diff=Math.abs(((brg-hd)%360+540)%360-180),tol=Math.min(80,30+Math.atan2(acc,dist)*57.3);
+  return diff<=tol+15?true:'dir'}
+function hostLost(code){if(!G)return;if(G.offline){toast('Lost the host phone',3000);return}if(!NET.noRetry&&G.phase!=='lobby'&&NET.retry<4&&peer&&!peer.destroyed){NET.retry++;setPing(null);toast('Connection lost · reconnecting ('+NET.retry+'/4)…',3000);
     setTimeout(()=>{if(!G||!peer)return;try{if(peer.disconnected)peer.reconnect()}catch(e){}hostConn=peer.connect(PREFIX+code,{reliable:true});hostConn.on('open',()=>{hostConn.send({t:'hello',id:me.id,name:me.name,sig:me.sig,av:me.av});NET.retry=0;toast('Reconnected',1500)});hostConn.on('data',clientRecv);hostConn.on('close',()=>hostLost(code))},1500*NET.retry);return}
   toast('Host closed the room',4000);leave()}
 function setPing(ms){NET.ping=ms;const e=$('ping');if(!e)return;const t=e.querySelector('span');e.className='chip '+(isHost||training?'g':ms==null?'r':ms<90?'g':ms<180?'y':'r');t.textContent=isHost?'HOST':training?(demo?'LOCAL':'OFFLINE'):ms==null?'…':Math.round(ms)+' ms'}
@@ -903,6 +922,8 @@ function act(pid,m){ // host-side authority
     if(m.t==='plant'&&p.team==='A'&&b.st==='idle'){b.st='armed';b.at=performance.now()+40000;feedAll(p.name+' planted the charge · 40 s');broadcast()}
     else if(m.t==='defuse'&&p.team==='B'&&b.st==='armed'){b.st='defused';feedAll(p.name+' defused the charge');endMatch('BLUE wins · charge defused','B');broadcast()}}
   else if(m.t==='kc'&&typeof m.img==='string'&&m.img.length<70000&&m.img.startsWith('data:image/jpeg')){const out={t:'kc',img:m.img,by:p.name,gun:String(m.gun||'').slice(0,12),hs:!!m.hs};if(m.to===me.id)clientRecv(out);else{const c=conns.get(m.to);if(c&&c.open)try{c.send(out)}catch(e){}}}
+  else if(m.t==='hd'&&G.phase==='play'){if(Number.isFinite(+m.h)){const h=((+m.h)%360+360)%360;HD[pid]={h,t:performance.now()};const out={t:'phd',id:pid,h};for(const c of conns.values())if(c.open&&c._pid!==pid)try{c.send(out)}catch(e){}if(pid!==me.id)clientRecv(out)}}
+  else if(m.t==='shot'&&G.phase==='play'){const now=performance.now();if(now-(p.shotT||0)<90)return;p.shotT=now;const out={t:'shotby',id:pid,gun:String(m.gun||'rifle').slice(0,10),hd:Number.isFinite(+m.hd)?Math.round(+m.hd):null};for(const c of conns.values())if(c.open&&c._pid!==pid)try{c.send(out)}catch(e){}if(pid!==me.id)clientRecv(out)}
   else if(m.t==='pos'&&G.phase==='play'){if([m.x,m.z,m.acc].every(Number.isFinite)){p.pos=[+m.x,+m.z,+m.acc];p.posT=performance.now()}}
   else if(m.t==='zone'&&G.phase==='play'){if(p.alive&&!p.down){p.hp=Math.max(0,p.hp-7);if(p.hp<=0)killP(p,null,'zone');broadcast()}}
   else if(m.t==='crate'&&G.phase==='play'){const c=(G.loot||[]).find(c=>c.id===m.id);if(c&&!c.by&&p.alive){c.by=pid;feedAll(`${p.name} found a ${(GUNS.find(g=>g.id===c.gun)||{}).name||'gun'}`);broadcast()}}
@@ -914,6 +935,8 @@ function clientRecv(m){
   if(m.t==='state'&&m.G&&m.G.players)applyState(m.G,+m.rem||0);
   else if(m.t==='feed')feed(String(m.text));
   else if(m.t==='pong')setPing(performance.now()-(+m.c||0));
+  else if(m.t==='phd'){if(m.id&&Number.isFinite(+m.h))HD[m.id]={h:+m.h,t:performance.now()}}
+  else if(m.t==='shotby')incoming(m);
   else if(m.t==='nolink'){const now=performance.now();if(now-(L.nlT||0)>2500){L.nlT=now;toast({gps:'Hit not counted · waiting for GPS link',compass:'Hit not counted · compass not ready, move the phone in a figure 8',far:'Hit not counted · that player is too far',dir:'Hit not counted · no room player in that direction'}[m.why]||'Hit not counted',2200)}}
   else if(m.t==='full'){toast(String(m.why||'Room is full'),4000);NET.noRetry=true;leave()}
   else if(m.t==='radio'&&m.a)radioPlay(m.a,String(m.from||'Squad').slice(0,14));
@@ -1013,7 +1036,7 @@ function modeTick(now){if(!G.obj)return false;let ch=false;const ps=Object.value
   else if(G.mode==='vip'){const v=ps.find(p=>p.vip);if(v&&!v.alive)endMatch('BLUE wins · VIP eliminated','B')}
   return ch}
 function leave(){
-  NET.retry=0;stopGame();relayStop();try{hostConn&&hostConn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}
+  NET.retry=0;stopGame();relayStop();for(const pc of OFF.pcs)try{pc.close()}catch(e){}OFF.pcs.clear();qrScanStop();$('qrM').style.display='none';try{hostConn&&hostConn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}
   peer=null;hostConn=null;conns.clear();G=null;shown=null;demo=false;$('camErr').style.display='none';isHost=false;training=false;prev={};show('home');
 }
 function hostTick(){ // host clock: respawns, objectives, end of match, keep-alive sync
@@ -1117,21 +1140,44 @@ function aiWho(B){ // identify the soldier by the colour of the torso the AI fou
   const th=(G.sens||.46)-.08;AI.who=best&&bs>=th&&bs-second>=.02?{p:best,friend:teamMode()&&mine&&best.team===mine.team,score:bs}:null;return AI.who}
 const ZMUL={head:1.8,body:1,arm:.8,leg:.7};
 const phoneMode=()=>!!(G&&!demo&&!training);
+const LINKDBG={rows:[],me:{},last:''};
+const HD={}; // id -> {h:compass heading of that phone's camera, t:time}  (synced ~3x a second)
+const angD=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+const hdOf=id=>{const x=HD[id];return x&&performance.now()-x.t<3000?x.h:null};
+/* "phone in hands" check from the pose: a player looks through the phone, so both hands are up in front of the chest / face,
+   close together, holding it level. Passers-by have their hands down by the hips. */
+function aimPose(B){if(!B||!B.P)return'unknown';const lw=B.P(15),rw=B.P(16),sy=(B.ls[1]+B.rs[1])/2,sx=(B.ls[0]+B.rs[0])/2,sw=B.sw,top=B.head[1]-sw*.9,bot=sy+sw*1.35;
+  const up=w=>w&&w[1]>top&&w[1]<bot&&Math.abs(w[0]-sx)<sw*1.4;
+  if(lw&&rw){if(up(lw)&&up(rw)&&Math.hypot(lw[0]-rw[0],lw[1]-rw[1])<sw*2)return'aim';if(lw[1]>bot+sw*.2&&rw[1]>bot+sw*.2)return'down';return up(lw)||up(rw)?'aim':'down'}
+  const w=lw||rw;if(!w)return'unknown';return up(w)?'aim':(w[1]>bot+sw*.3?'down':'unknown')}
 /* Phone link: the soldier in the camera is the room phone whose GPS position lies in that direction at that distance.
    Anyone without a phone in this room never matches, so they can never be hit. */
 function phoneWho(B,opts={}){const me0=myPos(),mine=G.players[me.id];
-  if(!me0.ok||GPS.head==null||performance.now()-(GPS.headT||0)>4000)return{wait:true};
+  // GPS (3-30 m error) and the compass (±20-90°) are hints, not a judge: at laser-tag distances they are often wrong.
+  // A room phone is rejected only when both fixes are good AND it is clearly somewhere else.
+  const headOk=GPS.head!=null&&performance.now()-(GPS.headT||0)<4000;
   let off=0,dAI=null;if(B){const hf=(B.vw>=B.vh?66:50)/(camZoom()||1),bx=(B.ls[0]+B.rs[0]+B.lh[0]+B.rh[0])/4;off=(bx/B.vw-.5)*hf;dAI=.4*.78*B.vw/B.sw}
-  const brg=(GPS.head+off+360)%360,isHost0=isHost;let best=null,bs=1e9;
+  const brg=headOk?(GPS.head+off+360)%360:null,cands=[];LINKDBG.rows=[];const pose=B?aimPose(B):'unknown';LINKDBG.pose=pose;
   for(const p of Object.values(G.players)){if(p.id===me.id||p.on===false)continue;if(opts.alive!==false&&!p.alive)continue;
-    if(!p.pos||(isHost0?performance.now()-(p.posT||0):(p.posAge||1e9))>9000)continue;
-    const dx=p.pos[0]-me0.x,dz=p.pos[1]-me0.z,d=Math.hypot(dx,dz),acc=(me0.acc||8)+(p.pos[2]||8),near=d<=Math.max(5,acc*.6);
-    const pb=(Math.atan2(dx,-dz)*180/Math.PI+360)%360,diff=Math.abs(((pb-brg)%360+540)%360-180),tol=Math.min(70,(B?24:14)+Math.atan2(acc,Math.max(d,1))*57.3*(B?1:.7));
-    if(!near&&diff>tol)continue;if(d>(opts.range||160)+acc)continue;
-    // camera distance from shoulder width: a body much nearer than the phone is someone else; side-on bodies read farther, so allow more that way
-    if(dAI!=null){const lo=Math.max(4,acc*.8+d*.35),hi=d*1.5+acc+6;if((d-dAI)>lo||(dAI-d)>hi)continue}
-    const sc=(near?0:diff/tol)+(dAI!=null?Math.abs(dAI-d)/Math.max(6,acc+d*.5):d/200)*.6;if(sc<bs){bs=sc;best=p}}
-  if(!best)return null;return{p:best,friend:teamMode()&&mine&&best.team===mine.team,brg}}
+    const age=p.pos?(isHost?performance.now()-(p.posT||0):(p.posAge==null?1e9:p.posAge)):1e9,fresh=age<9000;
+    let d=null,diff=null,why='ok',sc=1;
+    if(fresh&&me0.ok){const dx=p.pos[0]-me0.x,dz=p.pos[1]-me0.z,acc=(me0.acc||10)+(p.pos[2]||10),good=(me0.acc||99)<=12&&(p.pos[2]||99)<=12;d=Math.hypot(dx,dz);
+      const pb=(Math.atan2(dx,-dz)*180/Math.PI+360)%360;diff=brg==null?null:Math.abs(((pb-brg)%360+540)%360-180);
+      const tol=Math.min(80,30+Math.atan2(acc,Math.max(d,1))*57.3),far=d>Math.max(10,acc*.8);
+      if(good&&far&&diff!=null&&diff>tol+15)why='other direction';
+      else if(good&&d>(opts.range||160)+acc)why='too far';
+      else if(good&&dAI!=null&&far&&dAI<d-(acc+d*.5))why='someone nearer';
+      sc=(diff==null||!far?.5:diff/tol)+(dAI!=null?Math.min(2,Math.abs(dAI-d)/Math.max(6,acc+d*.5)):.5)*.5}
+    // mutual facing: two players aiming at each other point their phones ~180° apart
+    const oh=hdOf(p.id),face=(oh!=null&&headOk)?angD(GPS.head,(oh+180)%360):null;if(face!=null){if(face<40)sc-=.8;else if(face<70)sc-=.3}
+    else why=me0.ok?'no GPS from player':'no GPS here';
+    LINKDBG.rows.push({n:p.name,t:p.team,d,diff,acc:p.pos?p.pos[2]:null,why,face});
+    if(why==='ok'||why.startsWith('no GPS'))cands.push({p,sc:sc+(why==='ok'?0:1),why})}
+  LINKDBG.me={acc:me0.ok?me0.acc:null,head:headOk?Math.round(GPS.head):null,pose};
+  if(pose==='down'&&opts.alive!==false){LINKDBG.last='hands down · no phone up · not a player';return null}
+  if(!cands.length){LINKDBG.last=LINKDBG.rows.length?LINKDBG.rows.map(r=>r.why).join(' · '):'nobody else in room';return null}
+  cands.sort((x,y)=>x.sc-y.sc);const best=cands[0].p;LINKDBG.last=best.name+' · '+cands[0].why;
+  return{p:best,friend:teamMode()&&mine&&best.team===mine.team,brg,sure:cands[0].why==='ok'}}
 function aiBox(){ // military-style target brackets around the detected soldier
   const el=$('aiBox');if(demo||!aiFresh()||L.adsT>.5){el.style.display='none';return null}const B=aiBody();if(!B){el.style.display='none';return null}
   const pts=[B.head,B.ls,B.rs,B.lh,B.rh];for(const i of [27,28,15,16]){const p=B.P(i);if(p)pts.push(p)}
@@ -1139,7 +1185,7 @@ function aiBox(){ // military-style target brackets around the detected soldier
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
   y0-=B.sw*.45;x0-=B.sw*.25;x1+=B.sw*.25;const w=aiWho(B),dist=.4*.78*B.vw/B.sw;
   const T0=Math.max(46,oy+y0*s),B0=Math.min(innerHeight-4,oy+y1*s),L0=Math.max(4,ox+x0*s),R0=Math.min(innerWidth-4,ox+x1*s);el.style.display='block';el.style.left=L0+'px';el.style.top=T0+'px';el.style.width=Math.max(20,R0-L0)+'px';el.style.height=Math.max(20,B0-T0)+'px';
-  el.className=w?(w.friend?'fr':'en'):'nx';$('aiLbl').textContent=(w?(w.friend?'TEAM · ':'ENEMY · ')+w.p.name.toUpperCase():(phoneMode()&&AI.wait?'LINKING GPS…':'NOT IN GAME'))+' · '+Math.round(dist)+' m';return{B,w}}
+  el.className=w?(w.friend?'fr':'en'):'nx';$('aiLbl').textContent=(w?(w.friend?'TEAM · ':'ENEMY · ')+w.p.name.toUpperCase():(phoneMode()&&LINKDBG.pose==='down'?'NOT IN GAME · NO PHONE':'NOT IN GAME'))+' · '+Math.round(dist)+' m';return{B,w}}
 
 /* ---------- player combat state ---------- */
 const L={owned:[true,false,false,false,false],res:[30,0,0,0,0],gift:0,useT:0,zl:8,hold:false,breath:4,pal:0,gun:0,ammo:GUNS.map(g=>g.mag),relUntil:0,relStart:0,next:0,firing:false,fired:false,vision:0,bat:100,ads:false,adsT:0,lock:null,lastScan:0,shots:0,landed:0,nades:2,nadeT:0,swT:0};
@@ -1693,7 +1739,7 @@ function loop(t){
   }
 }
 function shoot(g,now){
-  L.next=now+g.rate;L.ammo[L.gun]--;L.shots++;updAmmo();
+  L.next=now+g.rate;L.ammo[L.gun]--;L.shots++;updAmmo();if(G&&!demo&&!training&&G.phase==='play')send({t:'shot',gun:g.id,hd:GPS.head==null?null:Math.round(GPS.head)});
   boom(g.id);buzz({pistol:22,rifle:18,scar:14,shotgun:[45,15,25],sniper:[60,20,35]}[g.id]||16);
   const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
   VM.flashUntil=now+45;if(VM.rec){VM.rec.vz+=g.kick*1.6;VM.rec.vrx+=g.kick*9*(L.adsT>.5?.5:1)}
@@ -1823,6 +1869,17 @@ function enemyBars(){ // small health bars over soldiers you have hit recently
   lay.innerHTML=html;
 }
 function killBanner(name,hs){dailyAdd('k',1);if(hs)dailyAdd('hs',1);const b=$('killBan');b.innerHTML=`<b>${hs?'HEADSHOT':'ELIMINATED'}</b><span>${esc(name)}</span>`;b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
+function whiz(pan=0,vol=.6){window.__wz=(window.__wz||0)+1;if(!AC||!set.snd)return;const t=AC.currentTime,n=nz(t,.32),f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=6;
+  f.frequency.setValueAtTime(2600+Math.random()*900,t);f.frequency.exponentialRampToValueAtTime(700,t+.3);const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.12);g.gain.exponentialRampToValueAtTime(.001,t+.32);
+  let node=n.connect(f).connect(g);if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.setValueAtTime(-pan,t);pn.pan.linearRampToValueAtTime(pan,t+.3);node=node.connect(pn)}node.connect(OUT())}
+function incoming(m){const sh=G&&G.players[m.id],mine=G&&G.players[me.id];if(!sh||!mine||!mine.alive||(teamMode()&&sh.team===mine.team))return;
+  const now=performance.now();if(now-(L.inT||0)<110)return;L.inT=now;
+  const me0=myPos();let rel=null,dist=25,aimed=false;
+  if(me0.ok&&sh.pos){const dx=sh.pos[0]-me0.x,dz=sh.pos[1]-me0.z;dist=Math.max(3,Math.hypot(dx,dz));const b=(Math.atan2(dx,-dz)*180/Math.PI+360)%360;if(GPS.head!=null)rel=((b-GPS.head)%360+540)%360-180;
+    if(m.hd!=null){const back=(Math.atan2(-dx,dz)*180/Math.PI+360)%360;aimed=angD(m.hd,back)<Math.min(60,22+Math.atan2((me0.acc||10)+(sh.pos[2]||10),dist)*57.3)}}
+  if(m.hd!=null&&GPS.head!=null){const face=angD(GPS.head,(m.hd+180)%360);if(face<35){aimed=true;if(rel==null)rel=0}}
+  boom('bot',dist);   // their shot, from their distance
+  if(aimed){setTimeout(()=>whiz(rel==null?0:Math.max(-1,Math.min(1,rel/60)),.55),Math.min(220,dist*3));if(rel!=null)hitFrom(rel*Math.PI/180);buzz(15)}}
 function hitFrom(ang){ // red arc pointing at whoever shot you (demo arena)
   const d=$('dmgDir');d.style.transform=`translate(-50%,-50%) rotate(${ang}rad)`;d.classList.remove('go');void d.offsetWidth;d.classList.add('go')}
 
@@ -1865,6 +1922,10 @@ function setVision(v,quiet){
   if(demo&&world&&L.vision!==2){world.fog.color.set(L.vision===1?0x050805:0xa9bccb);world.background.set(L.vision===1?0x0a0e14:0xa9bccb)}
 }
 $('bNV').onclick=()=>setVision(1);
+// phone flashlight for dark rooms (Android Chrome; hidden where the camera has no torch)
+let TORCH=false;async function torch(on){const tr=stream&&stream.getVideoTracks()[0];if(!tr)return false;const cp=tr.getCapabilities?tr.getCapabilities():{};if(!cp.torch){toast('This phone does not allow the flashlight here · use NV',2200);return false}
+  try{await tr.applyConstraints({advanced:[{torch:on}]});TORCH=on;$('bTorch').classList.toggle('on',on);return true}catch(e){toast('Flashlight not available',1500);return false}}
+$('bTorch').onclick=()=>{audio();torch(!TORCH)};
 $('bTH').onclick=()=>setVision(2);
 $('bRel').onclick=()=>reload();
 $('bAds').onclick=()=>{if(L.relUntil)return;L.ads=!L.ads;$('bAds').classList.toggle('on',L.ads);sfx.click()};
@@ -1961,13 +2022,16 @@ function minimap(now){
   const d=Math.hypot(me0.x,me0.z),out=(demo||zoneOn())&&me0.ok&&d>R0&&mine&&mine.alive;$('zoneWarn').style.display=out?'block':'none';
   if(out){$('zoneWarn').textContent=`OUTSIDE THE ZONE · ${Math.round(d-R0)} m · go back`;if(now-(L.zoneHit||0)>1000){L.zoneHit=now;send({t:'zone'})}}
   // send my position (GPS games) every 2 s
+  if(G&&G.phase==='play'&&!demo&&!training&&GPS.head!=null&&now-(GPS.hsT||0)>330&&(GPS.hsV==null||angD(GPS.head,GPS.hsV)>6||now-GPS.hsT>2000)){GPS.hsT=now;GPS.hsV=GPS.head;send({t:'hd',h:Math.round(GPS.head)})}
   if(gpsOn()&&me0.ok&&now-GPS.last>((MODES[G.mode]||{}).gps||G.link?1000:2000)){GPS.last=now;send({t:'pos',x:Math.round(me0.x*10)/10,z:Math.round(me0.z*10)/10,acc:Math.round(me0.acc)})}
   // airdrop compass marker
   const dr=G.drop;if(dr&&!dr.by){const dx=dr.x-me0.x,dz=dr.z-me0.z,dist=Math.hypot(dx,dz),brg=(Math.atan2(dx,-dz)*180/Math.PI+360)%360,rel=((brg-myHeading()+540)%360)-180;
     const land=Math.max(0,(L.dropLand||0)-performance.now());$('dropTag').style.display='flex';$('dropArrow').style.transform=`rotate(${rel}deg)`;$('dropTxt').textContent=land>0?`AIRDROP landing in ${Math.ceil(land/1000)}s · ${Math.round(dist)} m`:`AIRDROP · ${Math.round(dist)} m`;
     const reach=demo?3:Math.max(10,(me0.acc||0)+5);if(dist<reach&&land<=0&&!L.use)L.use={kind:'drop',d:dr}}else $('dropTag').style.display='none';
   objHud(me0,mine,now);
-  {const lc=$('linkChip'),on=gpsOn()&&G.link;lc.style.display=on?'':'none';if(on){const ok=me0.ok&&me0.acc<40&&GPS.head!=null&&now-(GPS.headT||0)<3000;lc.textContent=ok?'LINK ✓':'LINK …';lc.style.color=ok?'#7dffb0':'#ffd27a'}}
+  {const lc=$('linkChip'),on=gpsOn()&&G.link;lc.style.display=on?'':'none';if(on){const ok=me0.ok&&me0.acc<=15&&GPS.head!=null&&now-(GPS.headT||0)<3000;lc.textContent=(ok?'LINK ✓':'LINK ~')+(me0.ok?' ±'+Math.round(me0.acc)+'m':' no GPS');lc.style.color=ok?'#7dffb0':'#ffd27a'}
+   const dbg=$('linkDbg');if(on&&LINKDBG.show&&now-(LINKDBG.t||0)>500){LINKDBG.t=now;if(!LINKDBG.rows.length)phoneWho(null);dbg.style.display='block';
+     dbg.innerHTML=`<b>ME</b> GPS ${LINKDBG.me.acc!=null?'±'+Math.round(LINKDBG.me.acc)+' m':'none'} · compass ${LINKDBG.me.head!=null?LINKDBG.me.head+'°':'none'} · target pose ${LINKDBG.pose||'-'}<br>`+LINKDBG.rows.map(r=>`<b>${esc(r.n)}</b> ${r.d!=null?Math.round(r.d)+' m':'?'} · ${r.diff!=null?Math.round(r.diff)+'° off':'dir ?'} · ${r.face!=null?(r.face<40?'facing me ✓':Math.round(r.face)+'° facing'):'face ?'} · GPS ${r.acc!=null?'±'+Math.round(r.acc)+'m':'?'} · ${r.why}`).join('<br>')+(LINKDBG.last?`<br><i>last: ${esc(LINKDBG.last)}</i>`:'')}else if(!LINKDBG.show)dbg.style.display='none'}
   const ch=$('coinChip');if(mine){ch.textContent=mine.coins||0;$('armChip').style.display=mine.armor?'flex':'none';$('armLv').textContent='L'+mine.armor;$('armBar').style.width=Math.max(0,mine.armorHp||0)+'%'}
 }
 // demo: crate under a parachute with red smoke
@@ -2147,7 +2211,7 @@ function startDemo(){setTimeout(()=>{if(G&&demo){for(const p of Object.values(G.
   setTimeout(()=>toast(SEN.on?'Move your phone to aim. Left stick walks. Soldiers shoot back!':'Drag the screen to aim, left stick to walk. Soldiers shoot back!',5000),600);
 }
 $('bDemo').onclick=()=>startDemo();
-if(/[?&]test=1/.test(location.search))window.__so={MIX:()=>MIX,MIXAC:()=>AC,phoneWho,GPS,AI,phoneMode,SMP,boom,smp,magSnd,sfx,audio,linkOK,camHeading,voiceSync,VOICE,gpsOn,G:()=>G,act,hostTick,setupMode,modeTick,send,MODES,AI,set,L,PROF,addPlayer,setG:g=>{G=g},me,startDemo,clientRecv,applyState,RAD:()=>RAD,aiBody,aiZone,aiWho,camZoom,snapshot,setupMode,timeResult};
+if(/[?&]test=1/.test(location.search))window.__so={aimPose,HD,incoming,LINKDBG,whizSpy:()=>window.__wz,MIX:()=>MIX,MIXAC:()=>AC,phoneWho,GPS,AI,phoneMode,SMP,boom,smp,magSnd,sfx,audio,linkOK,camHeading,voiceSync,VOICE,gpsOn,G:()=>G,act,hostTick,setupMode,modeTick,send,MODES,AI,set,L,PROF,addPlayer,setG:g=>{G=g},me,startDemo,clientRecv,applyState,RAD:()=>RAD,aiBody,aiZone,aiWho,camZoom,snapshot,setupMode,timeResult};
 $('bSet').onclick=()=>{show('menu');$('bLayout').style.display=$('bQuit').style.display='none';$('bResume').textContent='Back'};
 $('pause').addEventListener('click',()=>{$('bLayout').style.display=$('bQuit').style.display='';$('bResume').textContent='Resume'});
 const safety=()=>{$('safety').style.display='flex'};$('bRules').onclick=safety;$('bSafeOk').onclick=()=>{store.set('safe1',1);$('safety').style.display='none'};
@@ -2287,6 +2351,61 @@ $('lgSet').onclick=()=>$('bSet').onclick();
 {const q=new URLSearchParams(location.search).get('room');if(q&&/^[A-Z0-9]{5}$/i.test(q))setTimeout(()=>{$('code').value=q.toUpperCase();if(me.name){$('joinM').style.display='flex'}},300)}
 
 show(me.name?'home':'login');setTimeout(()=>{const b=$('boot');if(b){b.style.opacity=0;b.style.pointerEvents='none';setTimeout(()=>b.remove(),450)}},700);
+$('linkChip').onclick=()=>{LINKDBG.show=!LINKDBG.show;toast(LINKDBG.show?'Link debug ON':'Link debug OFF',900)};
+/* ---------- offline hotspot rooms: no internet, pair phones by QR ----------
+   Each friend's phone shows a QR (its connection offer); the host scans it and shows an answer QR; the friend scans that.
+   The game then runs phone-to-phone over the hotspot WiFi. Range is the hotspot's own range (~20-40 m). */
+const OFF={pcs:new Set()};
+const closeJoin=()=>{$('joinM').style.display='none'};
+async function sigPack(desc){const t=JSON.stringify({t:desc.type,s:desc.sdp.replace(/\r\na=(extmap|rtcp-fb|fmtp|ssrc|msid)[^\r]*/g,'')});
+  const cs=new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(cs).arrayBuffer());
+  let b='';for(const x of u)b+=String.fromCharCode(x);return 'SO1:'+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function sigUnpack(code){if(!/^SO1:/.test(code))throw new Error('Not a Strike Ops code');const b=atob(code.slice(4).replace(/-/g,'+').replace(/_/g,'/'));
+  const u=Uint8Array.from(b,c=>c.charCodeAt(0));const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));const o=JSON.parse(await new Response(ds).text());
+  return{type:o.t,sdp:o.s.replace(/\r?\n/g,'\r\n').replace(/(\r\n)?$/,'\r\n')}}
+const gathered=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,4000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
+function dcConn(dc,pc,name){const H={};const c={open:dc.readyState==='open',peer:name,offline:true,on:(e,f)=>{(H[e]=H[e]||[]).push(f);if(e==='open'&&c.open)f()},
+    send:m=>{if(dc.readyState!=='open')return;try{const t=rEnc(m);if(t.length<240000)dc.send(t)}catch(e){}},close:()=>{try{dc.close();pc.close()}catch(e){}}};
+  const fire=(e,x)=>{for(const f of H[e]||[])try{f(x)}catch(_){}};
+  dc.onopen=()=>{c.open=true;fire('open')};dc.onmessage=e=>{let m;try{m=rDec(e.data)}catch(_){return}fire('data',m)};
+  dc.onclose=()=>{if(!c.open&&!c._o)return;c.open=false;fire('close')};dc.addEventListener('open',()=>c._o=1);
+  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)&&c.open){c.open=false;fire('close')}};return c}
+function qrShow(title,msg,text,btn,onBtn){$('qrM').style.display='flex';$('qrT').innerHTML=title;$('qrMsg').innerHTML=msg;qrScanStop();
+  const box=$('qrBox');box.innerHTML='';window.__lastQR=text||window.__lastQR;if(text){const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount(),k=Math.max(3,Math.floor(330/n)),cv=document.createElement('canvas');cv.width=cv.height=n*k;
+    const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n*k,n*k);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c2=0;c2<n;c2++)if(q.isDark(r,c2))x.fillRect(c2*k,r*k,k,k);box.appendChild(cv)}
+  const g=$('qrGo');g.style.display=btn?'':'none';g.textContent=btn||'';g.onclick=onBtn||null}
+let QRS=null;function qrScanStop(){if(QRS){QRS.stop=true;try{QRS.st.getTracks().forEach(t=>t.stop())}catch(e){}QRS=null}$('qrV').style.display='none'}
+async function qrScan(title,msg,onCode){qrShow(title,msg,null,null);if(/[?&]test=1/.test(location.search)&&window.__qrFeed){const t=window.__qrFeed;window.__qrFeed=null;return onCode(t)}const v=$('qrV');v.style.display='block';
+  let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false})}catch(e){$('qrMsg').textContent='Camera blocked · allow the camera to scan';return}
+  v.srcObject=st;await v.play().catch(()=>{});const S0=QRS={st,stop:false};let det=null;
+  if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']})}catch(e){det=null}}
+  if(!det&&!window.jsQR){await new Promise(r=>{const sc=document.createElement('script');sc.src=window.SO_JSQR||'vendor/jsqr.min.js';sc.onload=sc.onerror=r;document.head.appendChild(sc)})}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const tick=async()=>{if(S0.stop)return;let txt=null;try{if(det){const r=await det.detect(v);if(r&&r[0])txt=r[0].rawValue}
+      else if(window.jsQR&&v.videoWidth){const w=Math.min(800,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);const r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}catch(e){}
+    if(txt&&/^SO1:/.test(txt)){buzz(40);qrScanStop();onCode(txt);return}setTimeout(tick,180)};tick()}
+$('qrX').onclick=()=>{qrScanStop();$('qrM').style.display='none'};
+// host: scan a friend's offer, answer with a QR; the data channel then joins the normal host code path
+function offHostAdd(){qrScan('ADD <i>PLAYER</i>','Scan the QR on your friend\'s phone',async code=>{
+  try{const pc=new RTCPeerConnection({iceServers:[]});OFF.pcs.add(pc);let conn=null;
+    pc.ondatachannel=e=>{conn=dcConn(e.channel,pc,'offline:'+Math.random().toString(36).slice(2,6));OFF.onConn(conn);
+      e.channel.addEventListener('open',()=>{$('qrM').style.display='none';toast('Player paired ✓',1600)})};
+    await pc.setRemoteDescription(await sigUnpack(code));await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
+    qrShow('SHOW THIS TO <i>YOUR FRIEND</i>','Friend taps <b>Scan host QR</b> and scans this.<br>It closes by itself when paired.',await sigPack(pc.localDescription),'Add another player',offHostAdd)}
+  catch(e){qrShow('PAIR <i>FAILED</i>',esc(e.message||'Bad code')+' · try again',null,'Scan again',offHostAdd)}})}
+// friend: show offer QR, then scan the host's answer
+async function offJoin(){if(!needName())return;closeJoin();if(!me.sig)me.sig=solidSig([128,128,128]);
+  isHost=false;training=false;G=baseG('LOCAL');G.offline=true;G.players={};show('lobby');renderLobby();$('lobInfo').textContent='Hotspot room · pairing with the host…';
+  const pc=new RTCPeerConnection({iceServers:[]});OFF.pcs.add(pc);const dc=pc.createDataChannel('so',{ordered:true});const c=dcConn(dc,pc,'offline:host');hostConn=c;
+  c.on('open',()=>{$('qrM').style.display='none';c.send({t:'hello',id:me.id,name:me.name,sig:me.sig,av:me.av});$('lobInfo').textContent='Joined hotspot room ✓'});
+  c.on('data',clientRecv);c.on('close',()=>{if(G&&G.offline){toast('Lost the host phone · stay inside hotspot range',3500)}});
+  await pc.setLocalDescription(await pc.createOffer());await gathered(pc);const code=await sigPack(pc.localDescription);
+  const scanHost=()=>qrScan('SCAN <i>HOST QR</i>','Scan the QR the host phone shows now',async a=>{try{await pc.setRemoteDescription(await sigUnpack(a));qrShow('CONNECTING…','Hold on · linking over the hotspot',null,null);
+      setTimeout(()=>{if(!c.open)qrShow('NOT LINKED <i>YET</i>','Check both phones are on the same hotspot, then pair again.',null,'Start over',()=>{leave();offJoin()})},12000)}
+    catch(e){qrShow('WRONG <i>QR</i>',esc(e.message||''),null,'Scan again',scanHost)}});
+  qrShow('SHOW THIS TO <i>THE HOST</i>','1. Connect to the host\'s hotspot WiFi.<br>2. Host taps <b>Add player</b> and scans this.<br>3. Then tap <b>Scan host QR</b>.',code,'Scan host QR',scanHost)}
+function offHost(){if(!needName())return;closeJoin();if(!me.sig)me.sig=solidSig([128,128,128]);hostRoom('LOCAL',{offline:true})}
+$('bOffHost').onclick=offHost;$('bOffJoin').onclick=offJoin;
 /* ---------- install as an app (home screen / desktop shortcut) ---------- */
 const INST={ev:null};
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;

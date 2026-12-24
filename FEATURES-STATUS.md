@@ -56,3 +56,22 @@ Login, dashboard, all panels, armoury 3D preview, lobby view, demo HUD, run / ju
 - Room messages on public brokers are not private; room codes are random. For a sold version, use your own broker or TURN.
 - Settings → Connection: Auto (default: direct, relay if blocked) · Relay only (test different networks on one WiFi) · Direct only. Also ?net=relay in the link. Hide this in the admin / release build.
 - Settings segment buttons styling restored (was lost in the UI redesign).
+
+## Phone link v2 (lenient) + debug
+- GPS (3-30 m error) and compass (±20-90°) are now hints, not a judge. When the camera AI sees a body, the best-matching room enemy is chosen. A room phone is rejected only when BOTH GPS fixes are good (≤12 m) and it is clearly in another direction / far away, or a much nearer person is in view.
+- Host check follows the same rule: weak or missing GPS / compass never blocks a hit.
+- Tap the LINK chip (top-left) in a match: debug panel with my GPS accuracy, compass, and for every player the distance, direction error, their GPS accuracy and the decision.
+
+## Hotspot room (no internet)
+- Join → "Host hotspot room" / "Join hotspot room". Friends connect to the host's phone hotspot. Each friend shows a QR, host scans it (Add player), host shows an answer QR, friend scans it. Then the game runs phone-to-phone over the hotspot - no internet, no server.
+- QR scanning: Android Chrome built-in detector; iPhone falls back to jsQR (vendor/jsqr.min.js, Apache-2.0). QR generator: qrcode-generator (MIT).
+- The installed app caches everything (AI model, textures, sounds) so it opens without internet. GPS still works offline (first fix can take longer).
+- Not yet tested on real phones: some hotspots isolate devices; then pairing shows "Not linked yet".
+
+## Player detection v3 (phone in hands + mutual facing) and incoming fire
+- Phone-in-hands gate: from the pose, a player has both hands up in front of chest/face holding the phone level. Hands down by the hips = passer-by → "NOT IN GAME · NO PHONE". Revive / body loot are not gated.
+- Mutual facing: every phone sends its compass heading ~3x/s (only when it changes). Two players aiming at each other point ~180° apart, so the enemy whose phone faces mine is picked - works even when GPS is ±25 m.
+- Incoming fire: each shot is announced to the room. If the shooter's phone points at you (by heading or GPS), you hear their shot at their distance plus a bullet whiz past you, panned to the side it comes from, with the red direction arc and a short buzz. A hit adds the impact sound, red flash and shake as before.
+- LINK debug shows target pose and "facing me ✓" per player.
+
+- Flashlight button (top bar): phone torch for dark rooms, like Light Wars. Android Chrome only; other phones get a message to use NV.

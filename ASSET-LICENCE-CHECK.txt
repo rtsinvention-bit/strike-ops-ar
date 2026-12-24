@@ -16,3 +16,7 @@ SOUNDS (sounds/*.mp3) - all CC0 (public domain), no attribution required:
 - Reload foley: "Gun reload sounds" by SpringySpringo (CC0) https://opengameart.org/content/gun-reload-sounds
   "Handgun Reload Sound Effect" by zer0_sol (CC0) https://opengameart.org/content/handgun-reload-sound-effect
   "Gun Reload Sound Effects" by BMacZero / Brian MacIntosh (CC0) https://opengameart.org/content/gun-reload-sound-effects
+
+CODE LIBRARIES (vendor/):
+- qrcode-generator 1.4.4 by Kazuhiko Arase, MIT licence - vendor/qrcode.min.js
+- jsQR 1.4.0 by Cosmo Wolfe, Apache-2.0 licence - vendor/jsqr.min.js (licence: vendor/jsqr-LICENSE.txt)
